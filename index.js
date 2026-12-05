@@ -19,6 +19,7 @@ import './src/ops/shade.js';
 
 // interpolators
 import './src/interpolator/rgb.js';
+import './src/interpolator/cmyk.js';
 import './src/interpolator/lrgb.js';
 import './src/interpolator/lab.js';
 import './src/interpolator/lch.js';

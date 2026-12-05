@@ -3,6 +3,7 @@ import lab2rgb from '../lab/lab2rgb.js';
 import lch2rgb from '../lch/lch2rgb.js';
 import oklab2rgb from '../oklab/oklab2rgb.js';
 import oklch2rgb from '../oklch/oklch2rgb.js';
+import cmyk2rgb from '../cmyk/cmyk2rgb.js';
 import input from '../input.js';
 import limit from '../../utils/limit.js';
 import { getLabWhitePoint, setLabWhitePoint } from '../lab/lab-constants.js';
@@ -74,6 +75,15 @@ const RE_OKLCH = new RegExp(
     '^oklch\\(' +
         RE_S +
         [FLOAT_OR_PCT, FLOAT_OR_PCT, ANLGE].join(SEP) +
+        ALPHA +
+        '\\)$'
+);
+
+// e.g. device-cmyk(20% 10% 10% 20%), device-cmyk(0.2 0.1 0.1 0.2 / 0.5)
+const RE_DEVICE_CMYK = new RegExp(
+    '^device-cmyk\\(' +
+        RE_S +
+        [FLOAT_OR_PCT, FLOAT_OR_PCT, FLOAT_OR_PCT, FLOAT_OR_PCT].join(SEP) +
         ALPHA +
         '\\)$'
 );
@@ -229,6 +239,23 @@ const css2rgb = (css) => {
         rgb[3] = alpha;
         return rgb;
     }
+
+    // device-cmyk(20% 10% 10% 20%) — the four values are the plate values;
+    // percentages are measured in hundredths (20% -> 0.2), not integers
+    if ((m = css.match(RE_DEVICE_CMYK))) {
+        const cmyk = m.slice(1, 5).map((v) => {
+            // a plain number is already a 0..1 plate value, a percentage is /100
+            return typeof v === 'string' && v.endsWith('%')
+                ? parseFloat(v) / 100
+                : +v;
+        });
+        const alpha = m[5] !== undefined ? +percentToAbsolute(m[5], 0, 1) : 1;
+        const rgb = cmyk2rgb(cmyk);
+        // keep the same four numbers that were written in the stylesheet
+        rgb._cmyk = cmyk;
+        rgb[3] = alpha;
+        return rgb;
+    }
 };
 
 css2rgb.test = (s) => {
@@ -240,6 +267,7 @@ css2rgb.test = (s) => {
         RE_LCH.test(s) ||
         RE_OKLAB.test(s) ||
         RE_OKLCH.test(s) ||
+        RE_DEVICE_CMYK.test(s) ||
         // legacy
         RE_RGB_LEGACY.test(s) ||
         RE_RGBA_LEGACY.test(s) ||

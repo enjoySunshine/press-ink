@@ -14,6 +14,7 @@ export default (col1, col2, f = 0.5, ...rest) => {
     if (type(col1) !== 'object') col1 = new Color(col1);
     if (type(col2) !== 'object') col2 = new Color(col2);
     return interpolator[mode](col1, col2, f).alpha(
-        col1.alpha() + f * (col2.alpha() - col1.alpha())
+        col1.alpha() + f * (col2.alpha() - col1.alpha()),
+        true
     );
 };

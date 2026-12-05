@@ -72,3 +72,31 @@ describe('Testing CSS2RGB color conversions', () => {
         });
     });
 });
+
+describe('Testing device-cmyk() parsing', () => {
+    it('parses space-separated percentages as hundredths (20% -> 0.2)', () => {
+        const rgb = css2rgb('device-cmyk(20% 10% 10% 20%)');
+        expect(rgb._cmyk).toEqual([0.2, 0.1, 0.1, 0.2]);
+    });
+
+    it('parses plain 0..1 numbers and keeps the same plate values', () => {
+        const rgb = css2rgb('device-cmyk(0.2 0.1 0.1 0.2)');
+        expect(rgb._cmyk).toEqual([0.2, 0.1, 0.1, 0.2]);
+    });
+
+    it('parses an optional slash alpha', () => {
+        const rgb = css2rgb('device-cmyk(20% 10% 10% 20% / 0.5)');
+        expect(rgb._cmyk).toEqual([0.2, 0.1, 0.1, 0.2]);
+        expect(rgb[3]).toBe(0.5);
+    });
+
+    it('rejects the comma-separated legacy spelling', () => {
+        expect(css2rgb.test('device-cmyk(20%, 10%, 10%, 20%)')).toBe(false);
+    });
+
+    it('round-trips the four plate values through a Color without an RGB detour', () => {
+        expect(chroma('device-cmyk(20% 10% 10% 20%)').cmyk()).toEqual([
+            0.2, 0.1, 0.1, 0.2
+        ]);
+    });
+});
